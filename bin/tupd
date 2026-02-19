@@ -2,7 +2,7 @@
 # todo-scripts: Update Task Due Date
 
 # USAGE:
-#   rupd <task_line_number> <proposed_due_date>
+#   tupd <task_line_number> <proposed_due_date>
 
 # DESCRIPTION:
 #   Updates the due date of a task in your todo.txt file by line number.
@@ -15,7 +15,7 @@
 #   -h, --help           Show this help message
 
 # EXAMPLES:
-#   rupd 3 2025-09-15      # Change due date of task on line 3 to 2025-09-15
+#   tupd 3 2025-09-15      # Change due date of task on line 3 to 2025-09-15
 
 # FILES:
 #   todo.txt             Task file (must exist in current directory)
@@ -34,7 +34,7 @@ show_help() {
 todo-scripts: Update Task Due Date
 
 USAGE:
-  rupd <task_line_number> <proposed_due_date>
+  tupd <task_line_number> <proposed_due_date>
 
 DESCRIPTION:
   Updates the due date of a task in your todo.txt file by line number.
@@ -47,7 +47,7 @@ OPTIONS:
   -h, --help           Show this help message
 
 EXAMPLES:
-  rupd 3 2025-09-15      # Change due date of task on line 3 to 2025-09-15
+  tupd 3 2025-09-15      # Change due date of task on line 3 to 2025-09-15
 
 FILES:
   todo.txt             Task file (must exist in current directory)
@@ -70,6 +70,9 @@ if [[ $# -ne 2 ]]; then
   echo "Usage: $0 <task_line_number> <proposed_due_date>"
   exit 1
 fi
+
+# Configuration
+TODO_FILE="${TODO_FILE:-todo.txt}"
 
 TASK_LINE="$1"
 PROP_DUE_DATE="$2"

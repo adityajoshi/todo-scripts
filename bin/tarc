@@ -62,6 +62,9 @@ if [[ "$1" == "-h" || "$1" == "--help" ]]; then
   exit 0
 fi
 
+# Configuration
+TODO_FILE="${TODO_FILE:-todo.txt}"
+DONE_FILE="${DONE_FILE:-done.txt}"
 
 if [[ ! -f "$TODO_FILE" ]]; then
   echo "❌ $TODO_FILE not found."
