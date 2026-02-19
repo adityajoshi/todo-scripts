@@ -87,7 +87,7 @@ EOF
 }
 
 # Configuration
-#TODO_FILE="todo.txt"
+TODO_FILE="${TODO_FILE:-todo.txt}"
 BACKUP_DIR="${MD_BACKUP_DIR:-.todo-backups}"
 REQUIRE_CONFIRM="${MD_CONFIRM:-true}"
 CREATE_BACKUP="${MD_BACKUP:-false}"
@@ -184,7 +184,7 @@ get_task_description() {
   fi
   
   # Remove priority
-  line=$(echo "$line" | sed 's/^(A-Z) //')
+  line=$(echo "$line" | sed 's/^([A-Z]) //')
   
   echo "$line"
 }

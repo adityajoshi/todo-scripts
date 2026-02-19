@@ -98,7 +98,7 @@ EOF
 }
 
 # Configuration
-#TODO_FILE="todo.txt"
+TODO_FILE="${TODO_FILE:-todo.txt}"
 TODAY=$(date +%Y-%m-%d)
 SHOW_UPCOMING_DAYS="${SHOW_UPCOMING_DAYS:-7}"
 SHOW_PRIORITY="${SHOW_PRIORITY:-true}"
