@@ -17,44 +17,49 @@ show_help() {
 todo-scripts: Schedule Recurring Tasks
 
 USAGE:
-  trep [OPTIONS]
+  trep [OPTIONS] [TASK_DESCRIPTION]
 
 DESCRIPTION:
-  Scans your todo.txt file for completed tasks (starting with 'x ') that have
-  both a 'due:' date and a 'repeat:' tag. For each such task, it calculates
-  the next due date and creates a new task if one doesn't already exist.
+  Scans your todo.txt file for completed tasks (starting with 'x ') that have both a 'due:' date and a 'repeat:' tag. For each such task, it calculates the next due date and creates a new task if one doesn't already exist.
+  Additionally, you can create a bulk series of tasks using -r (frequency) and -n (number of occurrences) with a quoted TASK_DESCRIPTION.
 
 OPTIONS:
-  -d, --dry-run    Show what would be created without modifying the file
-  -h, --help       Show this help message
+  -d, --dry-run       Show what would be created without modifying the file
+  -h, --help          Show this help message
+  -r, --repeat FREQ   Frequency for bulk creation (d/w/m/y or daily/weekly/monthly/yearly)
+  -n, --number NUM    Number of occurrences to create in bulk (default: 1)
 
 SUPPORTED INTERVALS:
-  repeat:daily     Add 1 day to the due date
-  repeat:weekly    Add 7 days to the due date
-  repeat:monthly   Add 1 month to the due date
-  repeat:yearly    Add 1 year to the due date
+  repeat:daily    Add 1 day to the due date
+  repeat:weekly   Add 7 days to the due date
+  repeat:monthly  Add 1 month to the due date
+  repeat:yearly   Add 1 year to the due date
 
 EXAMPLES:
-  trep             # Process all recurring tasks
-  trep --dry-run   # Preview changes
+  trep                               # Process all recurring tasks
+  trep --dry-run                     # Preview changes
+  trep -r d -n 7 "Read 10 pages"     # Schedule 7 daily tasks
 
 FILES:
   todo.txt    Task file (must exist in current directory)
 
 SEE ALSO:
   ta(1)    - Add new tasks
+EOF
+}
   tdone(1) - Mark tasks as completed
   tview(1) - Display task dashboard
 
-For more information, visit: https://github.com/adityajoshi/todo-scripts
-EOF
-}
+
 
 # Configuration
 TODO_FILE="${TODO_FILE:-todo.txt}"
 
 # Parse options
 dry_run=false
+frequency=""
+occurrences=1
+task_desc=""
 
 while [[ $# -gt 0 ]]; do
   case $1 in
@@ -66,9 +71,22 @@ while [[ $# -gt 0 ]]; do
       show_help
       exit 0
       ;;
+    -r|--repeat)
+      frequency="$2"
+      shift 2
+      ;;
+    -n|--number)
+      occurrences="$2"
+      shift 2
+      ;;
     *)
-      echo "❌ Error: Unknown option: $1" >&2
-      exit 1
+      if [[ -z "$task_desc" ]]; then
+        task_desc="$1"
+        shift
+      else
+        task_desc="$task_desc $1"
+        shift
+      fi
       ;;
   esac
 done
@@ -113,6 +131,78 @@ add_date() {
 escape_regex() {
   echo "$1" | sed 's/[][\.*^$(){}|+?]/\\&/g'
 }
+
+newline_fixed=false
+
+# Ensure TODO_FILE ends with a newline before appending
+ensure_newline() {
+  if [[ "$newline_fixed" == "false" ]]; then
+    if [ -s "$TODO_FILE" ] && [ -n "$(tail -c 1 "$TODO_FILE")" ]; then
+      echo "" >> "$TODO_FILE"
+    fi
+    newline_fixed=true
+  fi
+}
+
+# Bulk creation mode
+if [[ -n "$task_desc" ]]; then
+  if [[ -z "$frequency" ]]; then
+    echo "❌ Error: Frequency (-r) is required when creating multiple occurrences." >&2
+    exit 1
+  fi
+  
+  freq_full=""
+  case "$frequency" in
+    d|daily) freq_full="daily" ;;
+    w|weekly) freq_full="weekly" ;;
+    m|monthly) freq_full="monthly" ;;
+    y|yearly) freq_full="yearly" ;;
+    *) 
+      echo "❌ Error: Invalid frequency '$frequency'. Use d, w, m, y or daily, weekly, monthly, yearly." >&2
+      exit 1
+      ;;
+  esac
+
+  if ! [[ "$occurrences" =~ ^[0-9]+$ ]] || [ "$occurrences" -le 0 ]; then
+    echo "❌ Error: Number of occurrences (-n) must be a positive integer." >&2
+    exit 1
+  fi
+
+  start_due=$(echo "$task_desc" | grep -o "due:[0-9]\{4\}-[0-9]\{2\}-[0-9]\{2\}" | cut -d: -f2)
+  if [[ -n "$start_due" ]]; then
+    current_due="$start_due"
+    task_desc=$(echo "$task_desc" | sed -e "s/due:$start_due//" -e 's/[[:space:]]*$//' -e 's/^[[:space:]]*//')
+  else
+    current_due=$(date +%F)
+  fi
+
+  today=$(date +%F)
+
+  for ((i=1; i<=occurrences; i++)); do
+    final_task="$today $task_desc due:$current_due"
+    
+    search_str=$(echo "$final_task" | sed 's/^[0-9]\{4\}-[0-9]\{2\}-[0-9]\{2\} //')
+    if grep -Fq "$search_str" "$TODO_FILE" 2>/dev/null; then
+      if [[ "$dry_run" == "true" ]]; then
+        echo "Would skip (already exists): $final_task"
+      else
+        echo "⏭️  Skipped (already exists): $final_task"
+      fi
+    else
+      if [[ "$dry_run" == "true" ]]; then
+        echo "Would add: $final_task"
+      else
+        ensure_newline
+        echo "$final_task" >> "$TODO_FILE"
+        echo "✅ Scheduled: $final_task"
+      fi
+    fi
+    
+    current_due=$(add_date "$current_due" "$freq_full")
+  done
+
+  exit 0
+fi
 
 count=0
 
@@ -188,6 +278,7 @@ while read -r line; do
   if [[ "$dry_run" == "true" ]]; then
     echo "Would add: $final_task"
   else
+    ensure_newline
     echo "$final_task" >> "$TODO_FILE"
     echo "✅ Scheduled: $final_task"
   fi

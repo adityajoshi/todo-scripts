@@ -185,13 +185,20 @@ tarc
 
 ### Recurring Tasks (`trep`)
 
-Automatically add new instances of recurring tasks based on `repeat:daily`, `repeat:weekly`, or `repeat:monthly` tags:
+Automatically add new instances of recurring tasks based on `repeat:daily`, `repeat:weekly`, `repeat:monthly`, or `repeat:yearly` tags. The script also supports bulk creation of tasks using the `-r` (frequency) and `-n` (number of occurrences) options with a quoted task description.
 
 ```bash
+# Process all recurring tasks
 trep
+
+# Preview changes without modifying files
+trep --dry-run
+
+# Create 7 daily tasks with a description
+trep -r d -n 7 "Read 10 pages"
 ```
 
-This script scans your `todo.txt` for tasks with a repeat tag and due date, and adds the next occurrence when the current one is completed.
+This script scans your `todo.txt` for tasks with a repeat tag and due date, adding the next occurrence when the current one is completed. When invoked with bulk options, it generates a series of tasks at the specified frequency.
 
 ### Update Task Due Date (`tupd`)
 
