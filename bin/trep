@@ -45,10 +45,10 @@ FILES:
 
 SEE ALSO:
   ta(1)    - Add new tasks
-EOF
-}
   tdone(1) - Mark tasks as completed
   tview(1) - Display task dashboard
+EOF
+}
 
 
 
